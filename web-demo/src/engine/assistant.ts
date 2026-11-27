@@ -12,6 +12,7 @@ import { TOPICS, findTopic, topicById } from "./phonehelp";
 export type Phase = "idle" | "listening" | "processing" | "speaking" | "guiding";
 export type PayScreen = "home" | "bills" | "electricity" | "pay" | "pin" | "success" | "other";
 export type Picture = "bill" | "udhaar" | "yojana" | "madad";
+export type UdhaarAction = "add" | "repay" | "balance" | "remind";
 export type ShareTarget = "whatsapp" | "send" | "ai" | "cancel";
 
 export type View =
@@ -20,6 +21,7 @@ export type View =
   | { kind: "pay"; screen: PayScreen; highlight: string | null; account: string; accountTyped: string; amount: number; accountOk: boolean; pinLength: number; sensitive: boolean }
   | { kind: "ledger"; balances: { name: string; balance: number }[]; highlight: string | null; lastEntryId: number | null }
   | { kind: "reminder"; name: string; amount: number; text: string; upi: string; stage: "draft" | "chat" | "sent"; highlight: string | null }
+  | { kind: "udhaar_menu" }
   | { kind: "schemes"; work: Work | null; age: number | null; list: Scheme[]; open: string | null }
   | { kind: "help"; topic: string | null; step: number; finished: boolean }
   | { kind: "rescue"; summary: string; removed: Record<string, number>; to: string; stage: "review" | "share" | "chat" | "sent" | "ai"; highlight: string | null; aiQuestion: string };
@@ -164,8 +166,27 @@ export class Assistant {
   done() { this.inject({ kind: "cmd", command: "done" }); }
   picture(p: Picture) {
     this.set({ showPictures: false });
+    this.homeTile(p);
+  }
+  /** UI: one of the home screen's tiles (or a picture button). A tap is unambiguous, so there is no read-back;
+   *  each tile opens its own choices. */
+  homeTile(p: Picture) {
+    this.handler = null; this.afterSpeak = null; this.guiding = false;
+    this.noiseCount = 0; this.silenceCount = 0; this.noCount = 0;
+    this.set({ showPictures: false, showYesNo: false, options: [], showDone: false, needBill: false, live: "" });
     if (p === "madad") { this.lastGoal = "Phone chalane mein madad"; return this.helpPicker(); }
-    this.confirm(p === "bill" ? { kind: "bill_pay" } : p === "udhaar" ? { kind: "udhaar_balance" } : { kind: "schemes" });
+    if (p === "yojana") { this.lastGoal = "Sarkari yojana dhoondhna"; return this.startSchemes(); }
+    if (p === "bill") { this.lastGoal = "Bijli ka bill bharna"; return this.startBill(); }
+    this.set({ view: { kind: "udhaar_menu" }, caption: "Udhaar khata: pick what to do, or say it." });
+    this.ask("Udhaar mein kya karna hai? Boliye, ya neeche chuniye.", false, (n, i) => this.onTask(n, i));
+  }
+  /** UI: a choice in the udhaar menu. Name and amount are asked next, as for speech. */
+  udhaarAction(x: UdhaarAction) {
+    this.handler = null; this.set({ options: [] });
+    if (x === "add") return this.onTask(normalize(""), { kind: "udhaar_add", name: null, amount: null });
+    if (x === "repay") return this.onTask(normalize(""), { kind: "udhaar_repay", name: null, amount: null });
+    if (x === "balance") return this.run({ kind: "udhaar_balance" });
+    return this.onTask(normalize(""), { kind: "udhaar_remind", name: null });
   }
   reset() {
     this.handler = null; this.afterSpeak = null; this.guiding = false;

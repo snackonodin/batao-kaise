@@ -1,6 +1,13 @@
-import type { Assistant } from "../../engine";
+import type { Assistant, Picture } from "../../engine";
+import { Icon } from "../Icon";
 
-const EXAMPLES = ["Bijli ka bill bharna hai", "Ramesh ko do sau udhaar", "Mere liye koi sarkari yojana hai?", "WhatsApp par photo kaise bhejun?", "Phone mein jagah nahi hai", "Kiska kitna baaki hai?", "Main atak gaya"];
+/** Four doors into the app. Each opens its own choices; the mic still takes anything in words. */
+const TILES: { id: Picture; icon: string; title: string; sub: string }[] = [
+  { id: "yojana", icon: "bank", title: "Sarkari yojana", sub: "Pension, kisan, ilaaj, loan" },
+  { id: "udhaar", icon: "book", title: "Udhaar khata", sub: "Likhna, hisaab, yaad dilana" },
+  { id: "madad", icon: "phone", title: "Phone mein dikkat", sub: "WhatsApp, net, jagah, OTP" },
+  { id: "bill", icon: "bill", title: "Bill bharna", sub: "Bill padhkar, kadam kadam" },
+];
 
 export function HomeView({ a }: { a: Assistant }) {
   return (
@@ -12,11 +19,16 @@ export function HomeView({ a }: { a: Assistant }) {
           <p>Sunita Kirana Store</p>
         </div>
       </div>
-      <p className="home-lead">Mic dabaiye. Boliye kya karna hai. Main dikhaunga kaise.</p>
-      <h2 className="home-sub">Aise bol sakte hain</h2>
-      <ul className="examples">
-        {EXAMPLES.map((t) => (
-          <li key={t}><button onClick={() => a.heard(t)}>“{t}”</button></li>
+      <p className="home-lead">Kya karna hai? Dabaiye, ya mic dabakar boliye.</p>
+      <ul className="tiles-home">
+        {TILES.map((t) => (
+          <li key={t.id}>
+            <button onClick={() => a.homeTile(t.id)}>
+              <span className="tile-ic" aria-hidden="true"><Icon name={t.icon} size={24} /></span>
+              <b>{t.title}</b>
+              <small>{t.sub}</small>
+            </button>
+          </li>
         ))}
       </ul>
     </div>

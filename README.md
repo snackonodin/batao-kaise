@@ -12,7 +12,7 @@
 tap mic → "Batao, kya karna hai?" → you speak → it reads back ("…Sahi?") → Haan → it does it, step by step
 ```
 
-The same workflow can do these things when asked:
+The home screen has four big tiles: **Sarkari yojana**, **Udhaar khata**, **Phone mein dikkat** and **Bill bharna**. Each opens its own choices (Udhaar: likhna, paisa wapas mila, kiska kitna baaki, yaad dilana; Phone: 12 common problems; Yojana: two questions). The mic takes any of it in words:
 
 | You say | What happens |
 |---|---|

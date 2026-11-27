@@ -331,3 +331,26 @@ describe("phone madad", () => {
     expect(v.summary).toContain("Kahan atke: kadam 2");
   });
 });
+
+describe("home tiles", () => {
+  it("each tile opens its own choices; udhaar branches into name and amount", async () => {
+    const h = harness();
+    await h.step((a) => a.homeTile("udhaar"));
+    expect(h.a.state.view.kind).toBe("udhaar_menu");
+    expect(h.last()).toBe("Udhaar mein kya karna hai? Boliye, ya neeche chuniye.");
+    await h.step((a) => a.udhaarAction("add"));
+    expect(h.last()).toBe("Sirf naam boliye.");
+    await h.step((a) => a.heard("Mohan"));
+    expect(h.last()).toBe("Kitne rupaye? Sirf rakam boliye.");
+    await h.step((a) => a.heard("do sau"));
+    expect(h.last()).toBe("Mohan Lal, 200 rupaye udhaar. Sahi?");
+    await h.step((a) => a.homeTile("yojana"));
+    expect(h.a.state.view.kind).toBe("schemes");
+    expect(h.a.state.options).toContain("Kheti");
+    await h.step((a) => a.homeTile("madad"));
+    expect(h.a.state.view).toMatchObject({ kind: "help", topic: null });
+    await h.step((a) => a.homeTile("udhaar"));
+    await h.step((a) => a.heard("kiska kitna baaki hai"));
+    expect(h.last()).toBe("Aap sabka baaki hisaab sunna chahte hain. Sahi?");
+  });
+});

@@ -5,7 +5,7 @@
 //  - render state.view; report taps with a.payTap(id), a.payType(id, value), a.billTap(kind), a.share(target), a.editRescue(text), a.undoLast()
 export { Assistant, createAssistant, HELP_TOPICS } from "./assistant";
 export type { Scheme } from "./schemes";
-export type { State, View, Say, Phase, PayScreen, Picture, ShareTarget, Options } from "./assistant";
+export type { State, View, Say, Phase, PayScreen, Picture, ShareTarget, Options, UdhaarAction } from "./assistant";
 export { FIELD_LABEL, FIELD_COLOR } from "./bill";
 export type { BillField, FieldKind, OcrLine } from "./bill";
 export { redact } from "./redact";

@@ -10,6 +10,7 @@ import { ReminderView } from "./views/ReminderView";
 import { RescueView } from "./views/RescueView";
 import { SchemesView } from "./views/SchemesView";
 import { HelpView } from "./views/HelpView";
+import { UdhaarMenuView } from "./views/UdhaarMenuView";
 
 interface Props { a: Assistant; s: State; micError: string; clearMicError(): void }
 
@@ -30,6 +31,7 @@ export function Phone({ a, s, micError, clearMicError }: Props) {
         {v.kind === "rescue" && <RescueView a={a} v={v} />}
         {v.kind === "schemes" && <SchemesView a={a} v={v} />}
         {v.kind === "help" && <HelpView a={a} v={v} />}
+        {v.kind === "udhaar_menu" && <UdhaarMenuView a={a} />}
       </div>
       <Dock a={a} s={s} micError={micError} clearMicError={clearMicError} />
       <div className="navbar" aria-hidden="true"><i /></div>

@@ -32,6 +32,7 @@ Schemes and phone madad were added to the web demo on 2026-11-27 (user request).
 | Rescue Circle: summary from task state, redaction, edit, "Bhej doon?", share | **Working**; the share target is a **mock** |
 | Sarkari yojana (web demo): 2 questions → up to 3 matching central schemes, read aloud, how to apply | **Working** (2026-11-27); scheme facts are the stable basics, every card says to confirm officially. Not in the Android app |
 | Phone madad (web demo): 12 common phone problems, step by step, "Ho gaya" to advance; others → Rescue Circle | **Working** (2026-11-27); steps are generic Android. Not in the Android app |
+| Home screen: 4 tiles (Yojana, Udhaar, Phone mein dikkat, Bill) that branch into their own choices; taps skip the read-back | **Working** (2026-11-27) |
 | Demo on a real phone: full-screen app layout, installable (manifest + icons), audio unlocked on first tap | **Working** in a 360×740 viewport; not yet tried on a physical iPhone/Android |
 | Noise / silence / two Nahi → picture buttons; ruko, phir se, peeche, naya kaam | **Working** |
 | Wispr Flow speech, LLM intent | **Not built** (stubs) |
