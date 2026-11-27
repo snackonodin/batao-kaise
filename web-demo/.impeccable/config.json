@@ -28,7 +28,7 @@
           "src/styles.css"
         ],
         "createdAt": "2026-11-26T21:30:47.973Z",
-        "reason": "Claude: L121 .hl-side .hl-arrow is a CSS-border triangle (the guide's pointing arrow), not a card accent border"
+        "reason": "Claude: .hl-side .hl-arrow is a CSS border-triangle (the guide's pointing arrow), not a card accent; pre-existing since 9c28201"
       },
       {
         "rule": "cramped-padding",
