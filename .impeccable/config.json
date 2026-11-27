@@ -20,6 +20,24 @@
         ],
         "createdAt": "2026-11-26T20:28:36.211Z",
         "reason": "user brief: warm off-white #FBF7F0 paper is the pinned palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "web-demo/public/demo_form.html"
+        ],
+        "createdAt": "2026-11-27T06:54:30.216Z",
+        "reason": "Claude: page reuses the project's established palette (--page #EFE9DE from web-demo/src/styles.css) so the demo form matches the web demo"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "app/src/main/assets/demo/demo_form.html"
+        ],
+        "createdAt": "2026-11-27T06:54:30.254Z",
+        "reason": "Claude: page reuses the project's established palette (--page #EFE9DE from web-demo/src/styles.css) so the demo form matches the web demo"
       }
     ]
   }
