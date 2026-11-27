@@ -24,7 +24,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "BACKEND_URL", "\"${cfg("BACKEND_URL")}\"")
-        buildConfigField("String", "DEMO_FORM_URL", "\"${cfg("DEMO_FORM_URL").ifEmpty { "https://web-demo-eta-beryl.vercel.app/demo_form.html" }}\"")
+        buildConfigField("String", "DEMO_FORM_URL", "\"${cfg("DEMO_FORM_URL").ifEmpty { "https://demo-batao-kaise.vercel.app/demo_form.html" }}\"")
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     buildTypes {

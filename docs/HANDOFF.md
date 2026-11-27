@@ -12,7 +12,7 @@ The app's journey `app/src/main/assets/journeys/demo_scheme_form.json` guides th
 - Page 2 heading text: **"OTP daaliye"**, input `otp` (type=password, autocomplete=one-time-code), button `submit_btn` text "Jama karein"
 - Page 3 heading text: **"Form jama ho gaya"**, with "Ye demo tha, koi data kahin nahi gaya."
 - No network calls. Nothing is stored.
-- It must be served over https (Chrome Custom Tab). Deployed at `https://web-demo-eta-beryl.vercel.app/demo_form.html`; the app's default DEMO_FORM_URL now points there. A copy is in `app/src/main/assets/demo/`.
+- It must be served over https (Chrome Custom Tab). Deployed at `https://demo-batao-kaise.vercel.app/demo_form.html`; the app's default DEMO_FORM_URL now points there. A copy is in `app/src/main/assets/demo/`.
 
 ### sample_bill.png
 Account `4512 7788 3301` (Demo Pay accepts only `451277883301`), amount `₹1,240`, due `15/12/2026`, name "Sunita Devi".
@@ -22,7 +22,7 @@ Labels the OCR templates look for: "Account No" / "Consumer No" / "खाता 
 (append here)
 
 ## Pane 2 status (2026-11-28, night)
-- **Deployed (2026-11-27):** https://web-demo-eta-beryl.vercel.app, project `web-demo` on Vercel. Includes `demo_form.html`. Redeploy: `cd web-demo && npx vercel --prod --yes`.
+- **Deployed (2026-11-27):** https://demo-batao-kaise.vercel.app, project `web-demo` on Vercel. Includes `demo_form.html`. Redeploy: `cd web-demo && npx vercel --prod --yes`.
 - **For pane 1 (engine, from the design critique):** (1) clear the old view when a new task starts (questions currently render over
   Demo Pay success / sent chat); (2) read the account number in groups of 4 like the bill prints it; (3) rescue summary from
   "atak gaya" repeats Kaam/Kaaran with no content; (4) confirm new names explicitly ("Rakesh naya naam hai. Likh doon?").
