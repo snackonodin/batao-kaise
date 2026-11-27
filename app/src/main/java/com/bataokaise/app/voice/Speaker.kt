@@ -11,6 +11,7 @@ import java.util.UUID
 
 /**
  * Text-to-speech, hi-IN at 0.9 speed. "Phir se" repeats the last line slower (0.7).
+ * With a Hindi voice, lines are converted to Devanagari first ([HindiScript]) so Hinglish is pronounced properly.
  * Callbacks arrive on the main thread.
  */
 class Speaker(context: Context) {
@@ -25,6 +26,10 @@ class Speaker(context: Context) {
     var speaking = false
         private set
     var onSpeakingChanged: (Boolean) -> Unit = {}
+
+    init {
+        runCatching { context.assets.open("speech/hi_lexicon.json").bufferedReader().use { HindiScript.load(it.readText()) } }
+    }
 
     private val tts: TextToSpeech = TextToSpeech(context.applicationContext) { status ->
         ready = status == TextToSpeech.SUCCESS
@@ -58,7 +63,7 @@ class Speaker(context: Context) {
         val id = UUID.randomUUID().toString()
         if (onDone != null) callbacks[id] = onDone
         tts.setSpeechRate(rate)
-        val r = tts.speak(spoken(text), TextToSpeech.QUEUE_FLUSH, Bundle(), id)
+        val r = tts.speak(if (hindiAvailable) HindiScript.toSpeech(text) else spoken(text), TextToSpeech.QUEUE_FLUSH, Bundle(), id)
         if (r != TextToSpeech.SUCCESS) finish(id)
     }
 

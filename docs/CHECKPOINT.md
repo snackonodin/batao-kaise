@@ -23,6 +23,7 @@ Schemes are cut. The Android code (`app/`, `demo-upi/`) is a frozen reference im
 | Mic → "Batao, kya karna hai?" → speak → read-back → Haan → act | **Working** (browser Web Speech hi-IN + speechSynthesis; checked by hand in Chrome on the production build) |
 | Typing / clicking a phrase instead of speaking | **Working** (fallback) |
 | Hindi/Hinglish parsing: Devanagari, synonyms, spoken numbers | **Working**, rule-based; 20 test phrases pass |
+| Hindi voice pronunciation: Hinglish lines spoken as Devanagari (screen stays Hinglish) | **Working** (2026-11-27): `hi_lexicon.json` (~400 words, shared by app and web) + rules for unknown names; tests fail if any spoken word is missing from the lexicon. Not yet listened to on a device |
 | Udhaar add/repay, similar names asked about, new names confirmed, >₹2000 second check | **Working**, stored in the browser (localStorage) |
 | "Kiska kitna baaki" balances read aloud | **Working** |
 | Reminder: WhatsApp draft + UPI QR, user presses Send | **Working**; the WhatsApp screen is a **mock** |
@@ -31,4 +32,4 @@ Schemes are cut. The Android code (`app/`, `demo-upi/`) is a frozen reference im
 | Rescue Circle: summary from task state, redaction, edit, "Bhej doon?", share | **Working**; the share target is a **mock** |
 | Noise / silence / two Nahi → picture buttons; ruko, phir se, peeche, naya kaam | **Working** |
 | Wispr Flow speech, LLM intent | **Not built** (stubs) |
-| Android app (`app/`, `demo-upi/`) | Builds, unit tests passed earlier; **untested on a device**; not part of the demo |
+| Android app (`app/`, `demo-upi/`) | Builds, 35 unit tests pass (JDK 21; Gradle 8.11 does not run on the installed JDK 26); **untested on a device**; not part of the demo |

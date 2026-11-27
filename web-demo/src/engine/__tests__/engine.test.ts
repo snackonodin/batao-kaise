@@ -1,4 +1,5 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterAll } from "vitest";
+import { toSpeechScript, unknownWords } from "../speech";
 import { runPhrases } from "../phrases";
 import { parseNumber, normalize, toLatin } from "../lang";
 import { redact } from "../redact";
@@ -62,11 +63,22 @@ describe("bill parser", () => {
   });
 });
 
+/** Every line the assistant spoke in any test below; checked for Hindi-voice coverage at the end. */
+const ALL_SAID = new Set<string>();
+afterAll(() => {
+  // Each spoken word must be in hi_lexicon.json (the rule fallback is only for names users say).
+  const missing = new Set<string>();
+  for (const line of ALL_SAID) unknownWords(line).forEach((w) => missing.add(w.toLowerCase()));
+  expect([...missing].sort(), "add these to app/src/main/assets/speech/hi_lexicon.json").toEqual([]);
+  for (const line of ALL_SAID) expect(toSpeechScript(line), line).not.toMatch(/[A-Za-z]/);
+  expect(ALL_SAID.size).toBeGreaterThan(30);
+});
+
 /** Drive the assistant like the UI would, with instant TTS. */
 function harness() {
   const a = createAssistant();
   const said: string[] = [];
-  a.subscribe((s) => { if (s.say) { const { id, text } = s.say; said.push(text); queueMicrotask(() => a.spoken(id)); } });
+  a.subscribe((s) => { if (s.say) { const { id, text } = s.say; said.push(text); ALL_SAID.add(text); queueMicrotask(() => a.spoken(id)); } });
   const flush = () => new Promise((r) => setTimeout(r, 0));
   const step = async (f: (a: Assistant) => void) => { f(a); for (let i = 0; i < 20; i++) await flush(); };
   return { a, said, step, last: () => said[said.length - 1] };

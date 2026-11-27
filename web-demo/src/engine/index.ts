@@ -11,3 +11,4 @@ export { redact } from "./redact";
 export { normalize, spokenForm } from "./lang";
 export { detect, describe } from "./intent";
 export { TEST_PHRASES, runPhrases } from "./phrases";
+export { toSpeechScript } from "./speech";

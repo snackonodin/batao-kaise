@@ -1,6 +1,7 @@
 // Browser I/O for the engine: speak state.say, listen when state.listen, load the bill OCR when state.needBill.
 // The engine never touches the speaker or mic; this file is the only place that does.
 import type { Assistant, State } from "../engine";
+import { spokenForm, toSpeechScript } from "../engine";
 
 const params = new URLSearchParams(location.search);
 /** ?tts=0 turns speech off (lines still advance on a timer). Used for screen recording, where voices are dubbed later. */
@@ -51,9 +52,12 @@ export function connectVoice(a: Assistant, hooks: VoiceHooks): () => void {
       return;
     }
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(s.text);
-    u.lang = "hi-IN"; u.rate = s.slow ? 0.7 : 0.9;
-    const v = pickVoice(); if (v) u.voice = v;
+    const v = pickVoice();
+    // A Hindi voice gets Devanagari so it pronounces Hinglish properly; the English-India fallback keeps the Latin line.
+    const hindi = !v || v.lang.startsWith("hi");
+    const u = new SpeechSynthesisUtterance(hindi ? toSpeechScript(s.text) : spokenForm(s.text));
+    u.lang = hindi ? "hi-IN" : "en-IN"; u.rate = s.slow ? 0.7 : 0.9;
+    if (v) u.voice = v;
     u.onend = finish;
     u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") finish(); };
     // Safety net: if the browser never fires onend, move on anyway.
