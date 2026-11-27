@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Demo Yojana Form</title>
+<style>
+  :root {
+    --page: #EFE9DE; --card: #FFFFFF; --ink: #1B1B18; --muted: #5B5A55;
+    --line: #D6CEBF; --green: #1F5E3B; --green-ink: #174A2E; --soft: #E3EFE7;
+    --amber: #F2B33D; --amber-ink: #3D2A00;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--page); color: var(--ink);
+    font: 18px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+  .banner { background: var(--amber); color: var(--amber-ink); font-weight: 700;
+    padding: 10px 16px; text-align: center; font-size: 15px; letter-spacing: .02em; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 16px 48px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 18px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 24px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 16px; }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  input { width: 100%; font: inherit; padding: 14px; border: 2px solid var(--line);
+    border-radius: 12px; background: #fff; color: var(--ink); caret-color: var(--green); }
+  input:focus { outline: none; border-color: var(--green); }
+  button { width: 100%; margin-top: 24px; font: inherit; font-weight: 700; padding: 16px;
+    border: 0; border-radius: 14px; background: var(--green); color: #fff; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--green-ink); outline-offset: 3px; }
+  .done { text-align: center; }
+  .tick { width: 64px; height: 64px; border-radius: 50%; background: var(--soft); color: var(--green);
+    display: grid; place-items: center; font-size: 34px; margin: 4px auto 14px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div class="banner" role="note">DEMO, verify on official site</div>
+  <main>
+    <section id="page1" class="card">
+      <h1>Demo Yojana Form</h1>
+      <p class="sub">Ye ek abhyaas form hai. Koi data kahin nahi jaata.</p>
+      <label for="full_name">Poora naam</label>
+      <input id="full_name" name="full_name" placeholder="Poora naam" autocomplete="name">
+      <label for="age">Umar</label>
+      <input id="age" name="age" type="number" inputmode="numeric" min="1" max="120" placeholder="Umar">
+      <label for="mobile">Mobile number</label>
+      <input id="mobile" name="mobile" type="tel" inputmode="tel" maxlength="10" placeholder="Mobile number" autocomplete="tel">
+      <button id="send_otp_btn" type="button">OTP bhejein</button>
+    </section>
+
+    <section id="page2" class="card" hidden>
+      <h2>OTP daaliye</h2>
+      <p class="sub">Demo hai, koi bhi 4 se 6 ank daaliye.</p>
+      <label for="otp">OTP</label>
+      <input id="otp" name="otp" type="password" inputmode="numeric" autocomplete="one-time-code" placeholder="OTP">
+      <button id="submit_btn" type="button">Jama karein</button>
+    </section>
+
+    <section id="page3" class="card done" hidden>
+      <div class="tick" aria-hidden="true">✓</div>
+      <h2>Form jama ho gaya</h2>
+      <p class="sub">Ye demo tha, koi data kahin nahi gaya.</p>
+    </section>
+  </main>
+<script>
+  // No network calls, nothing stored: the page only switches sections.
+  function show(n) {
+    ['page1', 'page2', 'page3'].forEach(function (id, i) {
+      document.getElementById(id).hidden = (i + 1 !== n);
+    });
+    var first = document.querySelector('#page' + n + ' input');
+    if (first) first.focus();
+  }
+  document.getElementById('send_otp_btn').addEventListener('click', function () { show(2); });
+  document.getElementById('submit_btn').addEventListener('click', function () {
+    document.getElementById('otp').value = '';
+    show(3);
+  });
+</script>
+</body>
+</html>

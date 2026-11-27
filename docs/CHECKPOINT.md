@@ -15,7 +15,7 @@ Schemes are cut. The Android code (`app/`, `demo-upi/`) is a frozen reference im
 | Public GitHub code, runs with no keys | **Done**: https://github.com/snackonodin/batao-kaise. CI green (19 tests + build). |
 | Demo video ≤ 3 min | **Done**: `docs/video/batao-kaise-demo.mp4` (2:59, 1080p, ElevenLabs voices, recorded from the real build). **You upload it to YouTube** (public or unlisted), then paste the link into the README line 5. |
 | Pitch deck PDF | **Done**: `docs/deck.pdf` (10 slides: problem, users, workflow, guide, Rescue Circle, dependencies, safety, launch plan, ask). |
-| Live link (optional) | **Blocked on your Vercel login.** In pane 2: `! cd web-demo && npx vercel login`, then press Enter on the "deploy" already typed there. Pane 2 runs `npx vercel --prod` and writes the URL into HANDOFF.md; then add it to README line 5. (A no-login `--temporary` deploy was tried: it expires after 60 min, so it's no use.) |
+| Live link (optional) | **Done.** https://web-demo-eta-beryl.vercel.app (demo form: https://web-demo-eta-beryl.vercel.app/demo_form.html). Redeploy: `cd web-demo && npx vercel --prod --yes`. |
 
 ## Final report: every feature
 | Feature | Status |
