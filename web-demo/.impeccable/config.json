@@ -38,6 +38,15 @@
         ],
         "createdAt": "2026-11-26T21:30:48.011Z",
         "reason": "Claude: printed-bill fixture rendered to PNG for OCR demo, not app UI; same file already suppressed under its repo-root path"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "public/demo_form.html"
+        ],
+        "createdAt": "2026-11-27T07:12:13.164Z",
+        "reason": "Claude: demo form reuses the project's established palette (--page #EFE9DE in src/styles.css) to match the web demo"
       }
     ]
   }
