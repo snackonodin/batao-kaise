@@ -21,9 +21,19 @@ let hindiVoice: SpeechSynthesisVoice | null | undefined;
 function pickVoice(): SpeechSynthesisVoice | null {
   if (hindiVoice !== undefined && hindiVoice !== null) return hindiVoice;
   const vs = speechSynthesis.getVoices();
-  hindiVoice = vs.find((v) => v.lang === "hi-IN") ?? vs.find((v) => v.lang.startsWith("hi")) ?? vs.find((v) => v.lang === "en-IN") ?? null;
+  // Prefer the network voices (Google हिन्दी, Microsoft online) over the robotic offline ones (macOS Lekha).
+  const hi = vs.filter((v) => v.lang.replace("_", "-").startsWith("hi"));
+  hindiVoice = hi.find((v) => /google/i.test(v.name)) ?? hi.find((v) => /online|natural/i.test(v.name)) ?? hi.find((v) => !v.localService)
+    ?? hi[0] ?? vs.find((v) => v.lang === "en-IN") ?? null;
   return hindiVoice;
 }
+
+/** Lines pre-rendered with the app's neural Hindi voice (scripts/video/demo_voice.mjs): line -> mp3 in /voice/. */
+let clips: Record<string, string> = {};
+if (TTS_ON) fetch("/voice/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => { clips = j; }).catch(() => { /* browser voice only */ });
+let playing: HTMLAudioElement | null = null;
+const stopClip = () => { if (playing) { playing.onended = playing.onerror = null; playing.pause(); playing = null; } };
+const stopAll = () => { stopClip(); speechSynthesis.cancel(); };
 
 /** Rough speaking time, used when TTS is off or never reports the end (some browsers drop onend). */
 const estimateMs = (text: string, slow: boolean) => Math.min(9000, 700 + text.length * (slow ? 75 : 58));
@@ -51,22 +61,35 @@ export function connectVoice(a: Assistant, hooks: VoiceHooks): () => void {
       fallback = timer = window.setTimeout(finish, ms);
       return;
     }
-    speechSynthesis.cancel();
+    stopAll();
+    // Safety net: if neither the clip nor the browser voice reports the end, move on anyway.
+    fallback = timer = window.setTimeout(finish, estimateMs(s.text, s.slow) * 2 + 4000);
+    const clip = clips[s.text];
+    if (!clip) { browserSpeak(s, finish); return; }
+    const audio = new Audio(`/voice/${clip}`);
+    audio.playbackRate = s.slow ? 0.8 : 1; // "phir se": slower, same pitch
+    const fallBack = () => { if (playing === audio) { stopClip(); browserSpeak(s, finish); } };
+    audio.onended = finish;
+    audio.onerror = fallBack;
+    playing = audio;
+    // Autoplay can be refused (e.g. Safari before a tap): use the browser voice instead.
+    audio.play().catch(fallBack);
+  };
+
+  const browserSpeak = (s: NonNullable<State["say"]>, finish: () => void) => {
     const v = pickVoice();
     // A Hindi voice gets Devanagari so it pronounces Hinglish properly; the English-India fallback keeps the Latin line.
-    const hindi = !v || v.lang.startsWith("hi");
+    const hindi = !v || v.lang.replace("_", "-").startsWith("hi");
     const u = new SpeechSynthesisUtterance(hindi ? toSpeechScript(s.text) : spokenForm(s.text));
     u.lang = hindi ? "hi-IN" : "en-IN"; u.rate = s.slow ? 0.7 : 0.9;
     if (v) u.voice = v;
     u.onend = finish;
     u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") finish(); };
-    // Safety net: if the browser never fires onend, move on anyway.
-    fallback = timer = window.setTimeout(finish, estimateMs(s.text, s.slow) * 2 + 2000);
     speechSynthesis.speak(u);
   };
 
   const listen = () => {
-    if (TTS_ON) speechSynthesis.cancel();
+    if (TTS_ON) stopAll();
     clearTimeout(fallback);
     stopRec();
     if (!MIC_SUPPORTED) return; // the "type instead" box stays available; state.listen stays true until heard()
@@ -115,8 +138,8 @@ export function connectVoice(a: Assistant, hooks: VoiceHooks): () => void {
   });
   if (TTS_ON) speechSynthesis.onvoiceschanged = () => { hindiVoice = undefined; };
 
-  return () => { unsub(); stopRec(); clearTimeout(fallback); if (TTS_ON) speechSynthesis.cancel(); };
+  return () => { unsub(); stopRec(); clearTimeout(fallback); if (TTS_ON) stopAll(); };
 }
 
 /** Stop any speech right now (reset button). */
-export function hush() { if (TTS_ON) speechSynthesis.cancel(); }
+export function hush() { if (TTS_ON) stopAll(); }

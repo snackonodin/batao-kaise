@@ -1,5 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { toSpeechScript, unknownWords } from "../speech";
+import fs from "fs";
 import { runPhrases } from "../phrases";
 import { parseNumber, normalize, toLatin } from "../lang";
 import { redact } from "../redact";
@@ -72,6 +73,8 @@ afterAll(() => {
   expect([...missing].sort(), "add these to app/src/main/assets/speech/hi_lexicon.json").toEqual([]);
   for (const line of ALL_SAID) expect(toSpeechScript(line), line).not.toMatch(/[A-Za-z]/);
   expect(ALL_SAID.size).toBeGreaterThan(30);
+  // scripts/video/demo_voice.mjs pre-renders these lines with the app's neural voice.
+  if (process.env.DUMP_SAID) fs.writeFileSync(process.env.DUMP_SAID, JSON.stringify([...ALL_SAID].sort(), null, 1));
 });
 
 /** Drive the assistant like the UI would, with instant TTS. */

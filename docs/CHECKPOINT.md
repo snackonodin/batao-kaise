@@ -23,7 +23,7 @@ Schemes are cut. The Android code (`app/`, `demo-upi/`) is a frozen reference im
 | Mic → "Batao, kya karna hai?" → speak → read-back → Haan → act | **Working** (browser Web Speech hi-IN + speechSynthesis; checked by hand in Chrome on the production build) |
 | Typing / clicking a phrase instead of speaking | **Working** (fallback) |
 | Hindi/Hinglish parsing: Devanagari, synonyms, spoken numbers | **Working**, rule-based; 20 test phrases pass |
-| Hindi voice pronunciation: Hinglish lines spoken as Devanagari (screen stays Hinglish) | **Working** (2026-11-27): `hi_lexicon.json` (~400 words, shared by app and web) + rules for unknown names; tests fail if any spoken word is missing from the lexicon. Not yet listened to on a device |
+| Hindi voice pronunciation: Hinglish lines spoken as Devanagari (screen stays Hinglish) | **Working** (2026-11-27): `hi_lexicon.json` (~400 words, shared by app and web) + rules for unknown names; tests fail if any spoken word is missing from the lexicon. Not yet listened to on a device. Web demo: the 66 lines its workflows say are pre-rendered with the video's ElevenLabs voice (`web-demo/public/voice/`, `scripts/video/demo_voice.mjs`); other lines (new names, other amounts) use the browser voice, Google हिन्दी preferred |
 | Udhaar add/repay, similar names asked about, new names confirmed, >₹2000 second check | **Working**, stored in the browser (localStorage) |
 | "Kiska kitna baaki" balances read aloud | **Working** |
 | Reminder: WhatsApp draft + UPI QR, user presses Send | **Working**; the WhatsApp screen is a **mock** |
