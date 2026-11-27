@@ -1,15 +1,17 @@
 // The core voice workflow: tap mic -> "Batao, kya karna hai?" -> speak -> read-back -> Haan -> do it, step by step.
-// Three skills of the same workflow: udhaar, bill (read + guided Demo Pay), and "atak gaya" (Rescue Circle).
+// Skills of the same workflow: udhaar, bill (read + guided Demo Pay), sarkari yojana, phone madad, and "atak gaya" (Rescue Circle).
 // Port of app/.../core/Assistant.kt + Tasks + JourneyRunner. No DOM, mic or speaker here: the UI does I/O.
 import { Normalized, digitGroups, findNumbers, normalize } from "./lang";
 import { Intent, caption, describe, detect, extractName, readBack } from "./intent";
 import { BillField, FieldKind, FIELD_LABEL, OcrLine, parseBill, position, spokenDate } from "./bill";
 import { KV, Ledger, pickName, resolveName, upiUri } from "./ledger";
 import { redact } from "./redact";
+import { Scheme, Work, WORK_LABEL, detectWork, matchSchemes } from "./schemes";
+import { TOPICS, findTopic, topicById } from "./phonehelp";
 
 export type Phase = "idle" | "listening" | "processing" | "speaking" | "guiding";
 export type PayScreen = "home" | "bills" | "electricity" | "pay" | "pin" | "success" | "other";
-export type Picture = "bill" | "udhaar" | "madad";
+export type Picture = "bill" | "udhaar" | "yojana" | "madad";
 export type ShareTarget = "whatsapp" | "send" | "ai" | "cancel";
 
 export type View =
@@ -18,6 +20,8 @@ export type View =
   | { kind: "pay"; screen: PayScreen; highlight: string | null; account: string; accountTyped: string; amount: number; accountOk: boolean; pinLength: number; sensitive: boolean }
   | { kind: "ledger"; balances: { name: string; balance: number }[]; highlight: string | null; lastEntryId: number | null }
   | { kind: "reminder"; name: string; amount: number; text: string; upi: string; stage: "draft" | "chat" | "sent"; highlight: string | null }
+  | { kind: "schemes"; work: Work | null; age: number | null; list: Scheme[]; open: string | null }
+  | { kind: "help"; topic: string | null; step: number; finished: boolean }
   | { kind: "rescue"; summary: string; removed: Record<string, number>; to: string; stage: "review" | "share" | "chat" | "sent" | "ai"; highlight: string | null; aiQuestion: string };
 
 export interface Say { id: number; text: string; slow: boolean }
@@ -33,6 +37,8 @@ export interface State {
   /** Line to speak. Speak it, then call spoken(id). */
   say: Say | null;
   showYesNo: boolean;
+  /** Tap-to-answer buttons for the current question (each sends its text as if spoken). */
+  options: string[];
   showPictures: boolean;
   showDone: boolean;
   /** True = UI should load the sample bill OCR and call billOcr(). */
@@ -50,7 +56,7 @@ type Handler = (n: Normalized, i: Intent) => void;
 
 const DEMO_ACCOUNT = "451277883301";
 const INITIAL: State = {
-  phase: "idle", bubble: "Mic dabaiye aur boliye", live: "", listen: false, say: null, showYesNo: false,
+  phase: "idle", bubble: "Mic dabaiye aur boliye", live: "", listen: false, say: null, showYesNo: false, options: [],
   showPictures: false, showDone: false, needBill: false, view: { kind: "home" }, caption: "Tap the mic and speak in Hindi or Hinglish.", lastIntent: "",
 };
 
@@ -68,6 +74,7 @@ export class Assistant {
   private sayId = 0;
   private lastQuestion = "";
   private lastYesNo = false;
+  private lastOptions: string[] = [];
   private noiseCount = 0;
   private silenceCount = 0;
   private noCount = 0;
@@ -104,9 +111,9 @@ export class Assistant {
     then?.();
   }
 
-  private ask(line: string, yesNo: boolean, h: Handler, shortOk = false) {
-    this.lastQuestion = line; this.lastYesNo = yesNo; this.handler = h; this.lastHandler = h; this.shortOk = shortOk;
-    this.set({ showYesNo: yesNo, live: "" });
+  private ask(line: string, yesNo: boolean, h: Handler, shortOk = false, options: string[] = []) {
+    this.lastQuestion = line; this.lastYesNo = yesNo; this.handler = h; this.lastHandler = h; this.shortOk = shortOk; this.lastOptions = options;
+    this.set({ showYesNo: yesNo, options, live: "" });
     this.speak(line, () => { if (this.handler === h) this.listenNow(); });
   }
   private askYesNo(line: string, onYes: () => void, onNo: () => void) {
@@ -116,7 +123,7 @@ export class Assistant {
       else this.reask("Haan ya nahi boliye.");
     });
   }
-  private reask(line: string) { this.ask(line, this.lastYesNo, this.lastHandler ?? ((n, i) => this.onTask(n, i)), this.shortOk); }
+  private reask(line: string) { this.ask(line, this.lastYesNo, this.lastHandler ?? ((n, i) => this.onTask(n, i)), this.shortOk, this.lastOptions); }
   private listenNow() { this.set({ listen: true, phase: "listening", live: "", say: null }); }
 
   // ---------- UI inputs ----------
@@ -129,13 +136,13 @@ export class Assistant {
   startTask() {
     this.noiseCount = 0; this.silenceCount = 0; this.noCount = 0;
     this.guiding = false;
-    this.set({ showPictures: false, showYesNo: false, showDone: false, needBill: false, live: "", view: { kind: "home" }, caption: "Tap the mic and speak in Hindi or Hinglish." });
+    this.set({ showPictures: false, showYesNo: false, options: [], showDone: false, needBill: false, live: "", view: { kind: "home" }, caption: "Tap the mic and speak in Hindi or Hinglish." });
     this.ask("Batao, kya karna hai?", false, (n, i) => this.onTask(n, i));
   }
   partial(text: string) { this.set({ live: text }); }
   /** Final transcript (speech, or the "type instead" box). */
   heard(text: string) {
-    this.set({ listen: false, phase: "processing", live: text });
+    this.set({ listen: false, phase: "processing", live: text, options: [] });
     if (!this.handler) this.handler = this.guiding ? (n, i) => this.guideAnswer(n, i) : (n, i) => this.onTask(n, i);
     const n = normalize(text);
     const i = detect(n);
@@ -157,7 +164,8 @@ export class Assistant {
   done() { this.inject({ kind: "cmd", command: "done" }); }
   picture(p: Picture) {
     this.set({ showPictures: false });
-    this.confirm(p === "bill" ? { kind: "bill_pay" } : p === "udhaar" ? { kind: "udhaar_balance" } : { kind: "stuck" });
+    if (p === "madad") { this.lastGoal = "Phone chalane mein madad"; return this.helpPicker(); }
+    this.confirm(p === "bill" ? { kind: "bill_pay" } : p === "udhaar" ? { kind: "udhaar_balance" } : { kind: "schemes" });
   }
   reset() {
     this.handler = null; this.afterSpeak = null; this.guiding = false;
@@ -181,7 +189,10 @@ export class Assistant {
         if (this.guiding && this.state.view.kind === "pay") { this.speak("Upar 'Back' dabaiye."); this.set({ view: { ...this.state.view, highlight: "back_btn" } }); return true; }
         this.reask(this.lastQuestion || "Batao, kya karna hai?"); return true;
       case "new_task": this.reset(); this.startTask(); return true;
-      case "done": if (this.guiding) { this.speak("Abhi ye baaki hai: " + this.lastStep); return true; } return false;
+      case "done":
+        if (this.state.view.kind === "help" && this.state.view.topic && !this.state.view.finished) { this.helpNext(); return true; }
+        if (this.guiding) { this.speak("Abhi ye baaki hai: " + this.lastStep); return true; }
+        return false;
     }
   }
 
@@ -199,7 +210,7 @@ export class Assistant {
   private showPictures() {
     this.handler = (n, i) => this.onTask(n, i);
     this.set({ showPictures: true, showYesNo: false, caption: "After two failures it shows picture buttons." });
-    this.speak("Neeche tasveer dabaiye: Bill, Udhaar ya Phone madad.");
+    this.speak("Neeche tasveer dabaiye: Bill, Udhaar, Yojana ya Phone madad.");
   }
 
   // ---------- understanding ----------
@@ -213,6 +224,7 @@ export class Assistant {
       case "yes": case "no": return this.reask("Batao, kya karna hai?");
       case "udhaar_add": case "udhaar_repay":
         return this.fillUdhaar(i.name, i.amount, (name, amount) => this.confirm({ ...i, name, amount }));
+      case "phone_help": if (!i.topic) { this.lastGoal = "Phone chalane mein madad"; return this.helpPicker(); } return this.confirm(i);
       case "udhaar_remind":
         return i.name ? this.withName(i.name, (name) => this.confirm({ kind: "udhaar_remind", name }), false)
           : this.askName((nm) => this.withName(nm, (name) => this.confirm({ kind: "udhaar_remind", name }), false));
@@ -287,8 +299,9 @@ export class Assistant {
     this.handler = null;
     const goals: Partial<Record<Intent["kind"], string>> = {
       bill_pay: "Bijli ka bill bharna", udhaar_add: "Udhaar likhna", udhaar_repay: "Udhaar ki wapsi likhna",
-      udhaar_balance: "Udhaar ka hisaab sunna", udhaar_remind: "WhatsApp par udhaar ki yaad dilana",
+      udhaar_balance: "Udhaar ka hisaab sunna", udhaar_remind: "WhatsApp par udhaar ki yaad dilana", schemes: "Sarkari yojana dhoondhna",
     };
+    if (i.kind === "phone_help" && i.topic) this.lastGoal = topicById(i.topic)?.title ?? "Phone madad";
     if (goals[i.kind]) this.lastGoal = goals[i.kind]!;
     switch (i.kind) {
       case "bill_pay": return this.startBill();
@@ -308,6 +321,8 @@ export class Assistant {
       }
       case "udhaar_remind": return this.remind(i.name!);
       case "stuck": return this.rescue("atak gaya");
+      case "schemes": return this.startSchemes();
+      case "phone_help": return i.topic ? this.startHelp(i.topic) : this.helpPicker();
       default: return this.startTask();
     }
   }
@@ -369,6 +384,9 @@ export class Assistant {
       lines.push("Kaam: Bijli ka bill bharna", "App: Demo Pay", `Screen: ${screenName[v.screen]}`, `Kahan atke: ${v.account ? this.lastStep.split(digitGroups(v.account)).join(v.account) : this.lastStep}`,
         `Account: ${v.account}`, `Koshish: ${fails + 1} baar`);
       lines.push(`Kaaran: ${reason}`);
+    } else if (this.state.view.kind === "help" && this.state.view.topic) {
+      const v = this.state.view, t = topicById(v.topic!)!;
+      lines.push(`Kaam: ${t.title}`, `Kahan atke: kadam ${v.step + 1}: ${t.steps[v.step]}`, `Kaaran: ${reason}`);
     } else if (reason.startsWith("unknown:")) {
       lines.push(`Unhone poocha: ${reason.slice(8).trim()}`, "Kaaran: Batao Kaise ye kaam abhi nahi jaanta");
     } else {
@@ -396,6 +414,83 @@ export class Assistant {
     const r = redact(text);
     this.set({ view: { ...v, summary: r.text, removed: { ...r.removed } } });
   }
+
+  // ---------- Sarkari yojana ----------
+  private startSchemes() {
+    this.set({ view: { kind: "schemes", work: null, age: null, list: [], open: null }, caption: "Two questions, then schemes that fit. Every card says to confirm on the official site." });
+    const askWork = (line: string) => this.ask(line, false, (n) => {
+      const w = detectWork(n.latin);
+      if (!w) return askWork("Kheti, dukaan, mazdoori, ya ghar ka kaam?");
+      this.set({ view: { ...(this.state.view as SchemesView), work: w } });
+      askAge("Aapki umar kitni hai?");
+    }, true, Object.values(WORK_LABEL));
+    const askAge = (line: string) => this.ask(line, false, (n) => {
+      const age = findNumbers(n.canon).find((x) => x >= 10 && x <= 110);
+      if (age == null) return askAge("Umar samajh nahi aayi. Jaise: pachpan.");
+      this.showSchemes((this.state.view as SchemesView).work!, age);
+    }, true);
+    askWork("Aap kya kaam karte hain? Kheti, dukaan, mazdoori, ya ghar ka kaam?");
+  }
+
+  private showSchemes(work: Work, age: number) {
+    const list = matchSchemes(work, age);
+    this.set({ view: { kind: "schemes", work, age, list, open: null }, caption: `${list.length} schemes for ${WORK_LABEL[work].toLowerCase()}, age ${age}. Tap a card to hear how to apply.` });
+    if (!list.length) return this.speak("Abhi koi yojana nahi mili. CSC kendra par poochiye.");
+    const nth = ["Pehli", "Doosri", "Teesri"];
+    const lines = [`Aapke liye ${list.length} yojana mili.`, ...list.map((x, k) => `${nth[k]}: ${x.spoken}. ${x.get}`)];
+    const chain = (k: number): void => {
+      if (k < lines.length) return this.speak(lines[k], () => chain(k + 1));
+      this.askYesNo("Pehli yojana ka tarika bataun?", () => this.schemeSteps(list[0].id), () => this.speak("Theek hai. Kisi bhi yojana ko dabaiye, main tarika bataunga."));
+    };
+    chain(0);
+  }
+
+  /** UI: tap on a scheme card, or "Haan" to the first one: read how to apply. */
+  schemeSteps(id: string) {
+    const v = this.state.view; if (v.kind !== "schemes") return;
+    const s = v.list.find((x) => x.id === id); if (!s) return;
+    this.handler = null;
+    this.set({ view: { ...v, open: id }, options: [], showYesNo: false });
+    const lines = [`${s.spoken} ke liye:`, ...s.steps, "Pakki jaankari official site ya CSC kendra se lijiye."];
+    const chain = (k: number): void => { if (k < lines.length) this.speak(lines[k], () => chain(k + 1)); };
+    chain(0);
+  }
+
+  // ---------- Phone madad ----------
+  private helpPicker() {
+    this.set({ view: { kind: "help", topic: null, step: 0, finished: false }, showPictures: false, caption: "Common phone problems, step by step. Anything else goes to a trusted person." });
+    const pick = (line: string) => this.ask(line, false, (n) => {
+      const t = findTopic(n);
+      if (t) return this.confirm({ kind: "phone_help", topic: t.id });
+      this.speak("Ye main abhi nahi seekha. Kisi apne se madad maangein?", () => this.rescue(`phone: "${n.raw}"`));
+    });
+    pick("Phone mein kya dikkat hai? Boliye, ya neeche chuniye.");
+  }
+  /** UI: a topic tapped in the picker. */
+  helpTopic(id: string) {
+    if (id === "other") { this.handler = null; return this.rescue("phone ki dikkat, list mein nahi"); }
+    if (topicById(id)) { this.handler = null; this.set({ options: [] }); this.confirm({ kind: "phone_help", topic: id }); }
+  }
+  private startHelp(id: string) {
+    this.guiding = true; // mic answers go to guideAnswer: "ho gaya" moves on, anything else repeats the step
+    this.set({ phase: "guiding", view: { kind: "help", topic: id, step: 0, finished: false }, caption: "One step at a time. The user does each step; \"Ho gaya\" moves on." });
+    this.helpSay();
+  }
+  private helpSay() {
+    const v = this.state.view; if (v.kind !== "help" || !v.topic) return;
+    this.lastStep = topicById(v.topic)!.steps[v.step];
+    this.speak(this.lastStep);
+  }
+  /** UI: "Ho gaya" in the help view (also the spoken "ho gaya"). */
+  helpNext() {
+    const v = this.state.view; if (v.kind !== "help" || !v.topic) return;
+    const t = topicById(v.topic)!;
+    if (v.step + 1 < t.steps.length) { this.set({ view: { ...v, step: v.step + 1 } }); return this.helpSay(); }
+    this.set({ view: { ...v, finished: true }, caption: "Done by the user, on their own phone." });
+    this.speak("Ho gaya! Aapne khud kiya, shabaash!", () => { this.guiding = false; this.set({ phase: "idle" }); });
+  }
+  /** UI: "Nahi ho raha" in the help view: Rescue Circle with what step they were on. */
+  helpStuck() { const v = this.state.view; if (v.kind === "help") { this.handler = null; this.rescue("ye kadam nahi ho raha"); } }
 
   // ---------- Bill: read aloud, then guide Demo Pay ----------
   private startBill() {
@@ -517,5 +612,8 @@ export class Assistant {
     this.onTask(n, i);
   }
 }
+
+type SchemesView = Extract<View, { kind: "schemes" }>;
+export const HELP_TOPICS = TOPICS.map((t) => ({ id: t.id, title: t.title }));
 
 export function createAssistant(o?: Options) { return new Assistant(o); }

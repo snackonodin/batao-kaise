@@ -22,7 +22,9 @@ export default function App() {
   return (
     <div className="page">
       <header className="banner" role="note">
-        <strong>Web demo</strong>; the real app is Android. Fake data only, no real money.
+        <span className="banner-long"><strong>Web demo</strong>; the real app is Android. Fake data only, no real money.</span>
+        <span className="banner-short"><strong>Demo</strong> · nakli data, asli paisa nahi</span>
+        <a className="banner-more" href="#about">Kaise kaam karta hai</a>
       </header>
       <main className="stage">
         <Phone a={a} s={s} micError={micError} clearMicError={() => setMicError("")} />

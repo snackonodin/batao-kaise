@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
-import { toSpeechScript, translitWord } from "../speech";
+import { toSpeechScript, translitWord, unknownWords } from "../speech";
+import { SCHEMES } from "../schemes";
+import { TOPICS } from "../phonehelp";
 
 describe("speech script (what the Hindi voice reads)", () => {
   it("lexicon copy matches the app's", () => {
@@ -26,5 +28,10 @@ describe("speech script (what the Hindi voice reads)", () => {
     const cases: [string, string][] = [["priya", "प्रिया"], ["anil", "अनिल"], ["manoj", "मनोज"], ["pakka", "पक्का"], ["kamla", "कम्ला"], ["bablu", "बब्लू"], ["sandesh", "संदेश"]];
     for (const [i, o] of cases) expect(translitWord(i), i).toBe(o);
     expect(toSpeechScript("ABC ko do")).toBe("एबीसी को दो");
+  });
+  it("every scheme and phone-help line is in the lexicon", () => {
+    const lines = [...Object.values(SCHEMES).flatMap((x) => [x.spoken, x.get, ...x.steps, `${x.spoken} ke liye:`]), ...TOPICS.flatMap((t) => [t.ask, ...t.steps])];
+    const missing = [...new Set(lines.flatMap(unknownWords).map((w) => w.toLowerCase()))].sort();
+    expect(missing).toEqual([]);
   });
 });

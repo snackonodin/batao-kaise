@@ -18,7 +18,7 @@ describe("language", () => {
     expect(toLatin("बिजली")).toBe("bijli");
     expect(normalize("light ka bil").canon).toEqual(["bijli", "ka", "bill"]);
   });
-  it("all 20 debug phrases pass", () => {
+  it("all debug phrases pass", () => {
     const bad = runPhrases().filter((r) => !r.pass).map((r) => `${r.text} -> ${r.got} (want ${r.expect})`);
     expect(bad).toEqual([]);
   });
@@ -252,5 +252,82 @@ describe("core workflow", () => {
     const v = h.a.state.view as any;
     expect(v.summary).toContain("Kaam: Udhaar ka hisaab sunna");
     expect(v.summary.match(/atak gaya/g)?.length ?? 0).toBe(1);
+  });
+});
+
+describe("sarkari yojana", () => {
+  it("two questions, then matching schemes read aloud; Haan reads how to apply", async () => {
+    const h = harness();
+    await h.step((a) => a.micTapped());
+    await h.step((a) => a.heard("koi sarkari yojana hai kya mere liye"));
+    expect(h.last()).toBe("Aap sarkari yojana dhoondhna chahte hain. Sahi?");
+    await h.step((a) => a.yes());
+    expect(h.a.state.options).toEqual(["Kheti", "Dukaan", "Mazdoori", "Ghar ka kaam"]);
+    await h.step((a) => a.heard("main kheti karta hoon"));
+    expect(h.last()).toBe("Aapki umar kitni hai?");
+    await h.step((a) => a.heard("paintalis"));
+    const v = h.a.state.view as any;
+    expect(v.kind).toBe("schemes");
+    expect(v.list.map((x: any) => x.id)).toEqual(["pmkisan", "ayushman", "pmsby"]);
+    expect(h.said).toContain("Pehli: PM Kisan. Kisan parivaar ko saal mein 6000 rupaye, teen kisht mein.");
+    expect(h.last()).toBe("Pehli yojana ka tarika bataun?");
+    await h.step((a) => a.yes());
+    expect((h.a.state.view as any).open).toBe("pmkisan");
+    expect(h.last()).toBe("Pakki jaankari official site ya CSC kendra se lijiye.");
+  });
+  it("over 70: Vay Vandana and old-age pension come first; unclear work is asked again", async () => {
+    const h = harness();
+    await h.step((a) => a.micTapped());
+    await h.step((a) => a.heard("pension ke baare mein batao"));
+    await h.step((a) => a.yes());
+    await h.step((a) => a.heard("pata nahi"));
+    expect(h.last()).toBe("Kheti, dukaan, mazdoori, ya ghar ka kaam?");
+    await h.step((a) => a.heard("Ghar ka kaam"));
+    await h.step((a) => a.heard("72"));
+    expect((h.a.state.view as any).list.map((x: any) => x.id).slice(0, 2)).toEqual(["vayvandana", "oldage"]);
+  });
+});
+
+describe("phone madad", () => {
+  it("a known problem: read-back, then one step at a time; Ho gaya moves on", async () => {
+    const h = harness();
+    await h.step((a) => a.micTapped());
+    await h.step((a) => a.heard("WhatsApp pe photo kaise bheju"));
+    expect(h.last()).toBe("Aap WhatsApp par photo bhejna chahte hain. Sahi?");
+    await h.step((a) => a.yes());
+    expect(h.a.state.view).toMatchObject({ kind: "help", topic: "wa_photo", step: 0 });
+    expect(h.last()).toContain("WhatsApp kholiye");
+    for (let k = 0; k < 3; k++) await h.step((a) => a.done());
+    expect(h.last()).toContain("Hare teer");
+    await h.step((a) => a.helpNext());
+    expect(h.a.state.view).toMatchObject({ finished: true });
+    expect(h.last()).toBe("Ho gaya! Aapne khud kiya, shabaash!");
+  });
+  it("general trouble shows the list; a spoken topic is confirmed; unknown goes to Rescue Circle", async () => {
+    const h = harness();
+    await h.step((a) => a.micTapped());
+    await h.step((a) => a.heard("mobile mein dikkat hai"));
+    expect(h.a.state.view).toMatchObject({ kind: "help", topic: null });
+    await h.step((a) => a.heard("net nahi chal raha"));
+    expect(h.last()).toBe("Aapka internet nahi chal raha. Sahi?");
+    await h.step((a) => a.no());
+    const h2 = harness();
+    await h2.step((a) => a.picture("madad"));
+    expect(h2.a.state.view).toMatchObject({ kind: "help", topic: null });
+    await h2.step((a) => a.heard("printer kaise lagaun"));
+    expect(h2.said).toContain("Ye main abhi nahi seekha. Kisi apne se madad maangein?");
+    expect(h2.a.state.view.kind).toBe("rescue");
+  });
+  it("Nahi ho raha: Rescue Circle says which step", async () => {
+    const h = harness();
+    await h.step((a) => a.micTapped());
+    await h.step((a) => a.heard("phone mein jagah nahi hai"));
+    await h.step((a) => a.yes());
+    await h.step((a) => a.done());
+    await h.step((a) => a.helpStuck());
+    const v = h.a.state.view as any;
+    expect(v.kind).toBe("rescue");
+    expect(v.summary).toContain("Kaam: Phone mein jagah nahi");
+    expect(v.summary).toContain("Kahan atke: kadam 2");
   });
 });

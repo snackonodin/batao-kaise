@@ -3,7 +3,7 @@
 ## Scope (user decision, final)
 ONE core voice workflow, delivered as a **web demo** (no Android build needed). Submission = public GitHub code that runs with no keys,
 a YouTube video (≤ 3 min), `docs/deck.pdf`, and a live Vercel link. The workflow's three skills: udhaar, bill (read + guided Demo Pay), Rescue Circle.
-Schemes are cut. The Android code (`app/`, `demo-upi/`) is a frozen reference implementation, untested on a device.
+Schemes and phone madad were added to the web demo on 2026-11-27 (user request). The Android code (`app/`, `demo-upi/`) is a frozen reference implementation, untested on a device.
 
 ## Panes (tmux: %0 = pane 1, %1 = pane 2; both run in ~/projects/BK and share one working folder)
 - Pane 1: engine + tests, README, CI, deck, demo script, this file. Pane 2: UI, assets, video, Vercel deploy.
@@ -30,6 +30,9 @@ Schemes are cut. The Android code (`app/`, `demo-upi/`) is a frozen reference im
 | Bill read-aloud with coloured boxes, account read in groups, "Saaf nahi" when unclear | Parser **working**; OCR text of the sample bill is **precomputed** (mocked OCR) |
 | Guided Demo Pay: highlights each button, wrong-screen recovery, steps back at PIN, PIN never stored | **Working** on a **mock** bank app |
 | Rescue Circle: summary from task state, redaction, edit, "Bhej doon?", share | **Working**; the share target is a **mock** |
+| Sarkari yojana (web demo): 2 questions → up to 3 matching central schemes, read aloud, how to apply | **Working** (2026-11-27); scheme facts are the stable basics, every card says to confirm officially. Not in the Android app |
+| Phone madad (web demo): 12 common phone problems, step by step, "Ho gaya" to advance; others → Rescue Circle | **Working** (2026-11-27); steps are generic Android. Not in the Android app |
+| Demo on a real phone: full-screen app layout, installable (manifest + icons), audio unlocked on first tap | **Working** in a 360×740 viewport; not yet tried on a physical iPhone/Android |
 | Noise / silence / two Nahi → picture buttons; ruko, phir se, peeche, naya kaam | **Working** |
 | Wispr Flow speech, LLM intent | **Not built** (stubs) |
 | Android app (`app/`, `demo-upi/`) | Builds, 35 unit tests pass (JDK 21; Gradle 8.11 does not run on the installed JDK 26); **untested on a device**; not part of the demo |

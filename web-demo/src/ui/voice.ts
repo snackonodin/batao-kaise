@@ -32,6 +32,19 @@ function pickVoice(): SpeechSynthesisVoice | null {
 let clips: Record<string, string> = {};
 if (TTS_ON) fetch("/voice/index.json").then((r) => (r.ok ? r.json() : {})).then((j) => { clips = j; }).catch(() => { /* browser voice only */ });
 let playing: HTMLAudioElement | null = null;
+// Phones (iOS Safari above all) only let a page make sound after a tap, and a clip started later, after the
+// engine has thought about the answer, no longer counts as "from a tap". So the first tap plays a silent clip and a
+// silent utterance on the one audio element and speech engine we reuse; after that both may play freely.
+const player: HTMLAudioElement | null = TTS_ON ? new Audio() : null;
+const SILENT = "/voice/silence.mp3";
+if (player) {
+  const unlock = () => {
+    player.src = SILENT; player.play().catch(() => { /* still locked; the browser voice remains */ });
+    try { speechSynthesis.speak(new SpeechSynthesisUtterance(" ")); } catch { /* no speech engine */ }
+    window.removeEventListener("pointerdown", unlock, true); window.removeEventListener("keydown", unlock, true);
+  };
+  window.addEventListener("pointerdown", unlock, true); window.addEventListener("keydown", unlock, true);
+}
 const stopClip = () => { if (playing) { playing.onended = playing.onerror = null; playing.pause(); playing = null; } };
 const stopAll = () => { stopClip(); speechSynthesis.cancel(); };
 
@@ -66,7 +79,8 @@ export function connectVoice(a: Assistant, hooks: VoiceHooks): () => void {
     fallback = timer = window.setTimeout(finish, estimateMs(s.text, s.slow) * 2 + 4000);
     const clip = clips[s.text];
     if (!clip) { browserSpeak(s, finish); return; }
-    const audio = new Audio(`/voice/${clip}`);
+    const audio = player ?? new Audio();
+    audio.src = `/voice/${clip}`;
     audio.playbackRate = s.slow ? 0.8 : 1; // "phir se": slower, same pitch
     const fallBack = () => { if (playing === audio) { stopClip(); browserSpeak(s, finish); } };
     audio.onended = finish;

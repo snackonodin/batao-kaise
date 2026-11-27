@@ -8,6 +8,8 @@ import { PayView } from "./views/PayView";
 import { LedgerView } from "./views/LedgerView";
 import { ReminderView } from "./views/ReminderView";
 import { RescueView } from "./views/RescueView";
+import { SchemesView } from "./views/SchemesView";
+import { HelpView } from "./views/HelpView";
 
 interface Props { a: Assistant; s: State; micError: string; clearMicError(): void }
 
@@ -26,6 +28,8 @@ export function Phone({ a, s, micError, clearMicError }: Props) {
         {v.kind === "ledger" && <LedgerView a={a} v={v} />}
         {v.kind === "reminder" && <ReminderView a={a} v={v} />}
         {v.kind === "rescue" && <RescueView a={a} v={v} />}
+        {v.kind === "schemes" && <SchemesView a={a} v={v} />}
+        {v.kind === "help" && <HelpView a={a} v={v} />}
       </div>
       <Dock a={a} s={s} micError={micError} clearMicError={clearMicError} />
       <div className="navbar" aria-hidden="true"><i /></div>
@@ -42,7 +46,9 @@ function Dock({ a, s, micError, clearMicError }: Props) {
   // "Ho gaya" is a quiet fallback while guiding; never on the PIN screen (the guide steps back there) or after success.
   const showDone = s.showDone && !s.showYesNo && !!pay && !pay.sensitive && pay.screen !== "success";
   // "Ramesh Kumar ya Ramesh Yadav?": show the options as buttons too, so nobody has to remember a full name.
-  const pick = !s.showYesNo && !s.showPictures ? /^([^?]+?) ya ([^?]+?)\?$/.exec(s.bubble) : null;
+  // Phone madad: the user does each step, then says or taps "Ho gaya"; "Nahi ho raha" asks a trusted person.
+  const helpStep = s.view.kind === "help" && s.view.topic && !s.view.finished && !s.showYesNo;
+  const pick = !s.showYesNo && !s.showPictures && !s.options.length ? /^([^?]+?) ya ([^?]+?)\?$/.exec(s.bubble) : null;
 
   const send = () => {
     const t = typed.trim(); if (!t) return;
@@ -58,8 +64,14 @@ function Dock({ a, s, micError, clearMicError }: Props) {
       </p>
       {micError && <p className="mic-error">{micError}</p>}
 
-      {(s.showYesNo || s.showPictures || pick) && (
+      {helpStep && (
         <div className="choices">
+          <button className="btn btn-yes" onClick={() => a.helpNext()}>Ho gaya</button>
+          <button className="btn btn-no" onClick={() => a.helpStuck()}>Nahi ho raha</button>
+        </div>
+      )}
+      {(s.showYesNo || s.showPictures || pick || s.options.length > 0) && (
+        <div className={`choices${s.options.length > 2 || s.showPictures ? " choices-wrap" : ""}`}>
           {s.showYesNo && <>
             <button className="btn btn-yes" onClick={() => a.yes()}>Haan</button>
             <button className="btn btn-no" onClick={() => a.no()}>Nahi</button>
@@ -67,8 +79,12 @@ function Dock({ a, s, micError, clearMicError }: Props) {
           {s.showPictures && <>
             <button className="pic" onClick={() => a.picture("bill")}><Icon name="bill" size={30} />Bill</button>
             <button className="pic" onClick={() => a.picture("udhaar")}><Icon name="book" size={30} />Udhaar</button>
-            <button className="pic" onClick={() => a.picture("madad")}><Icon name="help" size={30} />Phone madad</button>
+            <button className="pic" onClick={() => a.picture("yojana")}><Icon name="bank" size={30} />Yojana</button>
+            <button className="pic" onClick={() => a.picture("madad")}><Icon name="phone" size={30} />Phone madad</button>
           </>}
+          {s.options.map((o) => (
+            <button key={o} className="btn btn-pick" onClick={() => { clearMicError(); a.heard(o); }}>{o}</button>
+          ))}
           {pick && [pick[1], pick[2]].map((o) => (
             <button key={o} className="btn btn-pick" onClick={() => { clearMicError(); a.heard(o); }}>{o}</button>
           ))}

@@ -12,12 +12,14 @@
 tap mic → "Batao, kya karna hai?" → you speak → it reads back ("…Sahi?") → Haan → it does it, step by step
 ```
 
-The same workflow can do three things when asked:
+The same workflow can do these things when asked:
 
 | You say | What happens |
 |---|---|
 | "Ramesh ko do sau udhaar" | Asks "Ramesh Kumar ya Ramesh Yadav?", reads back "Ramesh Kumar, 200 rupaye udhaar. Sahi?", then saves it. "Kiska kitna baaki hai?" reads the top balances aloud. "Ramesh se paisa kaise loon?" drafts a polite WhatsApp reminder with a UPI QR, and you press Send. |
 | "Bijli ka bill bharna hai" | Reads the bill aloud with coloured boxes (account number digit by digit, amount, due date; unclear fields are marked "Saaf nahi", never guessed), then guides you through Demo Pay by highlighting Bills → Electricity → account field → Pay. It steps back on the PIN screen: "Ye aap khud daaliye." |
+| "Mere liye koi sarkari yojana hai?" | Asks two questions (kaam: kheti, dukaan, mazdoori or ghar; and umar), then reads out up to three central schemes that fit (PM Kisan, Ayushman Bharat / Vay Vandana, e-Shram, Shram Yogi Maandhan, Atal Pension, Mudra, SVANidhi, Ujjwala, Jan Dhan, Suraksha Bima, old-age pension) with what you get, the papers to carry, where to apply and the steps. Every card says to confirm on the official site or at a CSC kendra. |
+| "WhatsApp par photo kaise bhejun?", "Net nahi chal raha", "Phone mein dikkat hai" | Phone madad: 12 everyday phone problems (WhatsApp photo, video call, storage full, internet, bigger text, volume, slow phone, battery, OTP not received, forgotten UPI PIN, saving a number, fraud calls), one spoken step at a time; you say or tap "Ho gaya" to move on. A general "phone mein dikkat hai" shows the list; anything not on it, or "Nahi ho raha", goes to the Rescue Circle. |
 | "Main atak gaya" (or a step fails twice, or it doesn't know the task) | The Rescue Circle builds a summary from the task state (not a screenshot), removes OTPs, PINs and account, Aadhaar, phone and UPI numbers, reads it to you, asks "Bhej doon?", and you share it with someone you trust. |
 
 Safety rules built into the loop: nothing happens before "Haan". Amounts over ₹2,000 get a second check. After noise or two "Nahi"s it shows picture buttons instead of guessing. "Ruko", "phir se", "peeche" and "naya kaam" work anywhere.
@@ -30,7 +32,7 @@ Safety rules built into the loop: nothing happens before "Haan". Amounts over �
 4. `npm run dev`, then open the printed URL in **Chrome** (the Web Speech API needs Chrome or Edge for the hi-IN mic).
 5. Allow the microphone, tap the mic and speak, or use the "type instead" box.
 
-Tests: `cd web-demo && npx vitest run`. These drive the full workflow (udhaar, bill + guided Demo Pay, Rescue Circle) plus 20 test phrases covering accents, code-mixing, noise words and wrong names, as well as the redactor and the bill parser.
+Tests: `cd web-demo && npx vitest run`. These drive the full workflow (udhaar, bill + guided Demo Pay, sarkari yojana, phone madad, Rescue Circle) plus 27 test phrases covering accents, code-mixing, noise words and wrong names, as well as the redactor and the bill parser.
 
 ## What's real and what's mocked
 

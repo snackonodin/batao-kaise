@@ -1,0 +1,17 @@
+{
+  "name": "Batao Kaise (demo)",
+  "short_name": "Batao Kaise",
+  "description": "Hindi/Hinglish voice helper: bills, udhaar, sarkari yojana and phone madad. Demo with fake data.",
+  "lang": "hi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF7F0",
+  "theme_color": "#1F5E3B",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

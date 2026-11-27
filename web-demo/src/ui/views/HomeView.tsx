@@ -1,6 +1,6 @@
 import type { Assistant } from "../../engine";
 
-const EXAMPLES = ["Bijli ka bill bharna hai", "Ramesh ko do sau udhaar", "Kiska kitna baaki hai?", "Ramesh se paisa kaise loon?", "Main atak gaya"];
+const EXAMPLES = ["Bijli ka bill bharna hai", "Ramesh ko do sau udhaar", "Mere liye koi sarkari yojana hai?", "WhatsApp par photo kaise bhejun?", "Phone mein jagah nahi hai", "Kiska kitna baaki hai?", "Main atak gaya"];
 
 export function HomeView({ a }: { a: Assistant }) {
   return (

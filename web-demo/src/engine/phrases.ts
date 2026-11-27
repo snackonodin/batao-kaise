@@ -23,6 +23,13 @@ export const TEST_PHRASES: { text: string; expect: string; note: string }[] = [
   { text: "haan ji", expect: "yes", note: "yes" },
   { text: "phir se", expect: "cmd_repeat", note: "global repeat" },
   { text: "mausam kaisa hai aaj", expect: "unknown", note: "unknown request -> Rescue" },
+  { text: "koi sarkari yojana hai kya mere liye", expect: "schemes", note: "schemes" },
+  { text: "budhape ki pension kaise milegi", expect: "schemes", note: "pension -> schemes" },
+  { text: "WhatsApp pe photo kaise bheju", expect: "phone_help(wa_photo)", note: "phone help: WhatsApp photo" },
+  { text: "phone mein jagah nahi hai", expect: "phone_help(storage)", note: "phone help: storage" },
+  { text: "net nahi chal raha", expect: "phone_help(internet)", note: "phone help: internet" },
+  { text: "UPI PIN bhool gaya", expect: "phone_help(upi_pin)", note: "phone help: UPI PIN" },
+  { text: "मोबाइल में दिक्कत है", expect: "phone_help(?)", note: "general phone problem, Devanagari" },
 ];
 
 export const runPhrases = () =>

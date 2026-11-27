@@ -1,4 +1,5 @@
 // Intent rules. Port of app/.../intent/Intent.kt.
+import { findTopic, isPhoneTrouble, topicById } from "./phonehelp";
 import { FILLERS, Normalized, SYNONYMS, findNumbers, has, hasAny, isNumberWord, wordCount } from "./lang";
 
 export type Command = "stop" | "repeat" | "back" | "new_task" | "done";
@@ -10,6 +11,8 @@ export type Intent =
   | { kind: "udhaar_balance" }
   | { kind: "udhaar_remind"; name: string | null }
   | { kind: "stuck" }
+  | { kind: "schemes" }
+  | { kind: "phone_help"; topic: string | null }
   | { kind: "yes" } | { kind: "no" }
   | { kind: "cmd"; command: Command }
   | { kind: "noise" } | { kind: "unknown" };
@@ -20,6 +23,7 @@ export function describe(i: Intent): string {
     case "udhaar_repay": return `udhaar_repay(${i.name ?? "?"}, ${i.amount ?? "?"})`;
     case "udhaar_remind": return `udhaar_remind(${i.name ?? "?"})`;
     case "cmd": return `cmd_${i.command}`;
+    case "phone_help": return `phone_help(${i.topic ?? "?"})`;
     default: return i.kind;
   }
 }
@@ -33,6 +37,8 @@ export function readBack(i: Intent): string | null {
     case "udhaar_balance": return "Aap sabka baaki hisaab sunna chahte hain. Sahi?";
     case "udhaar_remind": return i.name ? `Aap ${i.name} ko paise ki yaad dilana chahte hain. Sahi?` : null;
     case "stuck": return "Aap atak gaye hain. Kisi apne se madad lein?";
+    case "schemes": return "Aap sarkari yojana dhoondhna chahte hain. Sahi?";
+    case "phone_help": { const t = i.topic ? topicById(i.topic) : null; return t ? `${t.ask}. Sahi?` : null; }
     default: return null;
   }
 }
@@ -46,6 +52,8 @@ export function caption(i: Intent): string {
     case "udhaar_balance": return "Understood: read out who owes how much.";
     case "udhaar_remind": return `Understood: remind ${i.name} to pay back.`;
     case "stuck": return "Understood: the user is stuck and wants help.";
+    case "schemes": return "Understood: find government schemes for this person.";
+    case "phone_help": return i.topic ? `Understood: a phone problem (${topicById(i.topic)?.title ?? i.topic}).` : "Understood: some phone problem, not yet which.";
     default: return "";
   }
 }
@@ -96,7 +104,12 @@ export function detect(n: Normalized): Intent {
     if (c.includes("nahi")) return { kind: "no" };
     if (c.includes("haan")) return { kind: "yes" };
   }
-  if (c.includes("atak") || (hasAny(n, "madad", "help") && !hasAny(n, "udhaar", "bill"))) return { kind: "stuck" };
+  const money = hasAny(n, "udhaar", "bill", "bijli");
+  const topic = money ? null : findTopic(n);
+  if (topic) return { kind: "phone_help", topic: topic.id };
+  if (c.includes("yojana") && !money) return { kind: "schemes" };
+  if (!money && !c.includes("atak") && isPhoneTrouble(n)) return { kind: "phone_help", topic: null };
+  if (c.includes("atak") || (hasAny(n, "madad", "help") && !money)) return { kind: "stuck" };
   if (wordCount(n) < 2) return { kind: "noise" };
 
   const udhaarish = c.includes("udhaar") || (c.includes("paisa") && hasAny(n, "ko", "ne", "se") && extractName(n) !== null);
