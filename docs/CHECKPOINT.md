@@ -13,7 +13,7 @@ Schemes and phone madad were added to the web demo on 2026-11-27 (user request).
 | Deliverable | Status |
 |---|---|
 | Public GitHub code, runs with no keys | **Done**: https://github.com/snackonodin/batao-kaise. CI green (19 tests + build). |
-| Demo video ≤ 3 min | **Done**: `docs/video/batao-kaise-demo.mp4` (2:59, 1080p, ElevenLabs voices, recorded from the real build). **You upload it to YouTube** (public or unlisted), then paste the link into the README line 5. |
+| Demo video ≤ 3 min | **Done**: `docs/video/batao-kaise-demo.mp4` (1:47, re-cut 2026-11-29 with home tiles, schemes, phone madad; 1080p, ElevenLabs voices, recorded from the real build). **You upload it to YouTube** (public or unlisted), then paste the link into the README line 5. |
 | Pitch deck PDF | **Done**: `docs/deck.pdf` (10 slides: problem, users, workflow, guide, Rescue Circle, dependencies, safety, launch plan, ask). |
 | Live link (optional) | **Done.** https://demo-batao-kaise.vercel.app (demo form: https://demo-batao-kaise.vercel.app/demo_form.html). Redeploy: `cd web-demo && npx vercel --prod --yes`. |
 

@@ -89,7 +89,7 @@ async function until(pred, label, timeout = 40000) {
 const quiet = (label) => until((s) => !s.say, label);
 const listening = (label) => until((s) => s.listen, label);
 
-async function tap(selector, { hold = 380 } = {}) {
+async function tap(selector, { hold = 300 } = {}) {
   await page.waitForSelector(selector, { visible: true });
   const box = await (await page.$(selector)).boundingBox();
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
@@ -107,7 +107,7 @@ const tapTarget = (id) => tap(`[data-target="${id}"] > button, [data-target="${i
 /** The shopkeeper speaks: live transcript fills word by word over the clip's length, then the final transcript. */
 async function user(text, { heard = text } = {}) {
   await listening(`listening for "${text}"`);
-  await sleep(250);
+  await sleep(150);
   const { ms } = await synth("user", text);
   await page.evaluate((t) => window.__log("user", t), text);
   const words = text.replace(/[.?!]$/, "").split(" ");
@@ -115,7 +115,7 @@ async function user(text, { heard = text } = {}) {
     await page.evaluate((p) => window.__batao.partial(p), words.slice(0, i).join(" "));
     await sleep(ms / words.length);
   }
-  await sleep(200);
+  await sleep(120);
   await page.evaluate((h) => window.__batao.heard(h), heard);
 }
 async function narrator(text) {
@@ -148,96 +148,65 @@ t0 = Date.now();
 timeline.length = 0;
 
 try {
-  // 0:00 intro card
+  // ~1:45 cut: each feature once. Scenes end by resetting the app once its last line has finished.
+  const next = async () => { await hideCursor(); await page.evaluate(() => window.__batao.reset()); await sleep(250); };
+  /** End a scene the moment the app starts its follow-up question: reset, and leave that line out of the soundtrack. */
+  const cutAt = async (re, label) => {
+    await until((s) => s.say && re.test(s.say.text), label);
+    await page.evaluate(() => window.__batao.reset());
+    for (let i = timeline.length - 1; i >= 0; i--) if (timeline[i].role === "app" && re.test(timeline[i].text)) { timeline.splice(i, 1); break; }
+    await hideCursor(); await sleep(250);
+  };
+
+  // intro card
   await card(`<h1>Batao Kaise</h1><p>Speak, and your phone shows you how.</p>`);
-  await sleep(600);
+  await sleep(400);
   await caption("");
   await narrator("Gaon mein sabke paas phone hai. Par use karna har koi nahi jaanta.");
-  await caption("Everyone has a phone. Not everyone can use it fully.");
-  await sleep(300);
+  await caption("Four big doors. Or press one button and speak", "in Hindi or Hinglish.");
   await card(null);
-  await sleep(600);
+  await sleep(700);
 
-  // 0:10 one button
-  await caption("One button. Speak in Hindi or Hinglish.");
-  await sleep(450);
+  // bill by voice: read-back, then the bill read aloud
   await tap(".mic"); await hideCursor();
   await user("Bijli ka bill bharna hai.");
   await caption("It always reads back what it heard.", "Nothing happens before “Haan”.");
   await yes();
-
-  // bill read aloud
   await until((s) => s.view.kind === "bill" && !s.view.loading, "bill");
-  await caption("It reads the bill aloud: numbers digit by digit.", "Unclear fields are marked “Saaf nahi”, never guessed. (Web demo: OCR precomputed; Android runs ML Kit on the phone.)");
-  await yes(); // Bharne ka tarika bataun?
+  await caption("It reads the bill aloud, digit by digit,", "then highlights each button in the payment app. It never taps for you, and steps back on the PIN screen.");
+  await cutAt(/^Bharne ka tarika/, "bharne ka tarika");
 
-  // Demo Pay, guided
-  await until((s) => s.view.kind === "pay", "pay");
-  await caption("It highlights the exact button.", "It never taps for you. Demo Pay is a dummy app: no real money.");
-  await quiet("bills line"); await tapTarget("bills_tile");
-  await until((s) => s.view.highlight === "electricity_tile", "electricity"); await quiet("electricity line"); await tapTarget("electricity_tile");
-  await until((s) => s.view.highlight === "account_field", "account"); await quiet("account line");
-  await tapTarget("account_field");
-  await page.type("#account_field", "451277883301", { delay: 170 });
-  await until((s) => s.view.highlight === "continue_btn", "continue"); await quiet("continue line"); await tapTarget("continue_btn");
-  await until((s) => s.view.highlight === "pay_btn", "pay"); await quiet("pay line"); await tapTarget("pay_btn");
-  await until((s) => s.view.screen === "pin", "pin");
-  await caption("On PIN and OTP screens the guide steps back.", "The user types secrets alone.");
-  await quiet("pin line");
-  await tap("#pin_field"); await page.type("#pin_field", "1234", { delay: 260 });
-  await tap(".pin .pay-primary"); await hideCursor();
-  await until((s) => s.view.screen === "success", "success");
-  await caption("Done by the user, on their own phone.");
-  await quiet("shabaash"); await sleep(500);
+  // sarkari yojana from its tile
+  await caption("Sarkari yojana: two questions,", "then real central schemes that fit, with papers and where to apply.");
+  await tap(".tiles-home li:nth-child(1) button");
+  await until((s) => s.listen && s.options.length > 0, "kaam?"); await sleep(200);
+  await tap(".choices .btn-pick"); await hideCursor(); // Kheti
+  await user("Paintalis.", { heard: "paintalis" });
+  await until((s) => s.view.kind === "schemes" && s.view.list.length > 0, "schemes");
+  await cutAt(/^Pehli yojana ka tarika/, "pehli yojana");
 
-  // 0:55 udhaar: a misheard name, then the similar-name check
-  await caption("A voice udhaar notebook.", "Misheard? Say “Nahi”. Similar names are checked before anything is written.");
+  // phone madad by voice -> "Nahi ho raha" -> Rescue Circle
+  await caption("Any phone problem, one step at a time.", "Stuck? “Nahi ho raha” sends a trusted person what they were doing, with OTPs, PINs and numbers removed.");
   await tap(".mic"); await hideCursor();
-  await user("Rakesh ko do sau udhaar.");
-  await no();
-  await until((s) => s.listen && /naam/.test(s.bubble), "sirf naam");
-  await user("Ramesh.", { heard: "Ramesh" });
-  await until((s) => s.listen && / ya /.test(s.bubble), "which Ramesh");
-  await user("Kumar.", { heard: "Kumar" });
+  await user("WhatsApp par photo kaise bhejun?");
   await yes();
-  await until((s) => s.view.kind === "ledger", "ledger"); await quiet("likh diya"); await sleep(400);
+  await until((s) => s.view.kind === "help" && s.view.topic, "help"); await quiet("step 1"); await sleep(150);
+  await tap(".choices .btn-no"); await hideCursor(); // Nahi ho raha
+  await until((s) => s.view.kind === "rescue" && s.showYesNo && s.listen, "bhej doon"); await sleep(400);
+  await next();
 
-  // 1:10 reminder with UPI QR
-  await caption("A polite reminder with a UPI QR.", "The user sends it themselves, on WhatsApp.");
+  // udhaar by voice
+  await caption("A voice udhaar notebook.", "Similar names are checked first. Reminders go out with a UPI QR.");
   await tap(".mic"); await hideCursor();
-  await user("Ramesh Kumar se paisa kaise loon?");
+  await user("Ramesh Kumar ko do sau udhaar.");
   await yes();
-  await until((s) => s.showYesNo && /WhatsApp/.test(s.bubble), "yaad dilaun");
-  await yes();
-  await until((s) => s.view.kind === "reminder", "reminder"); await quiet("whatsapp line");
-  await tapTarget("share_whatsapp");
-  await until((s) => s.view.highlight === "send", "send"); await quiet("send line");
-  await tapTarget("send"); await hideCursor();
-  await until((s) => s.view.stage === "sent", "sent"); await quiet("bhej diya"); await sleep(400);
-
-  // 1:45 noise -> pictures -> Phone madad (Rescue Circle)
-  await caption("Too noisy? It asks again,", "then shows picture buttons.");
-  await tap(".mic"); await hideCursor();
-  await user("umm", { heard: "umm" });
-  await listening("noisy retry");
-  await user("umm", { heard: "umm" });
-  await until((s) => s.showPictures, "pictures"); await quiet("tasveer"); await sleep(400);
-  await caption("Stuck? Ask someone you trust.", "Rescue Circle sends a clear summary. OTPs, PINs, account, Aadhaar, phone and UPI numbers are removed first.");
-  await tap(".pic:nth-child(3)"); await hideCursor();
-  await yes();
-  await until((s) => s.view.kind === "rescue" && s.showYesNo, "bhej doon");
-  await yes();
-  await until((s) => s.view.highlight === "share_whatsapp", "share"); await quiet("whatsapp");
-  await tapTarget("share_whatsapp");
-  await until((s) => s.view.highlight === "send", "send"); await quiet("send line");
-  await tapTarget("send"); await hideCursor();
-  await until((s) => s.view.stage === "sent", "sent"); await quiet("jaldi madad"); await sleep(500);
+  await until((s) => s.view.kind === "ledger", "ledger"); await quiet("likh diya"); await sleep(300);
 
   // outro
-  await card(`<h1>Batao Kaise</h1><p>Confidence: people learn to do it on their own phone, by themselves.</p><small>github.com/snackonodin/batao-kaise · Android app + this web demo · fake data only</small>`);
-  await sleep(700);
-  await narrator("Batao Kaise. Apne phone par, khud se.");
+  await card(`<h1>Batao Kaise</h1><p>People learn to do it on their own phone, by themselves.</p><small>demo-batao-kaise.vercel.app · github.com/snackonodin/batao-kaise · fake data only</small>`);
   await sleep(500);
+  await narrator("Batao Kaise. Apne phone par, khud se.");
+  await sleep(400);
 } catch (e) {
   console.error("FAILED:", e.message);
   await page.screenshot({ path: `${OUT}record-failure.png` });
