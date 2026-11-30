@@ -38,6 +38,24 @@
         ],
         "createdAt": "2026-11-27T06:54:30.254Z",
         "reason": "Claude: page reuses the project's established palette (--page #EFE9DE from web-demo/src/styles.css) so the demo form matches the web demo"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "scripts/video/out-ad/deck/project/slides/insight.html"
+        ],
+        "createdAt": "2026-11-30T16:48:59.321Z",
+        "reason": "Claude measured: text #F3C77E/#E3EFE7/#FBF7F0 on section bg #1F5E3B = 4.88/6.53/7.22:1; hook can't resolve deck.css class backgrounds"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "scripts/video/out-ad/deck/project/slides/try.html"
+        ],
+        "createdAt": "2026-11-30T16:48:59.439Z",
+        "reason": "Claude measured: text #F3C77E/#E3EFE7/#FBF7F0 on section bg #1F5E3B = 4.88/6.53/7.22:1; hook can't resolve deck.css class backgrounds"
       }
     ]
   }
